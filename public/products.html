@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Products</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div id="nav"></div>
+  <script>renderNav();</script>
+
+  <div class="main">
+    <h2>Products</h2>
+
+    <div class="card" style="max-width:520px;">
+      <label for="cat">Category</label>
+      <select id="cat">
+        <option value="">All</option>
+      </select>
+      <div style="margin-top:10px;">
+        <a href="cart.html" style="text-decoration:none;">
+          <button type="button">Go to Cart</button>
+        </a>
+      </div>
+    </div>
+
+    <div id="list">Loading...</div>
+  </div>
+
+  <script>
+    function getCart(){
+      return JSON.parse(localStorage.getItem("cart") || "[]");
+    }
+
+    function setCart(cart){
+      localStorage.setItem("cart", JSON.stringify(cart));
+    }
+
+    function add(pid){
+      const cart = getCart();
+      const i = cart.find(x => x.product_id === pid);
+      if(i) i.quantity++;
+      else cart.push({product_id: pid, quantity: 1});
+      setCart(cart);
+      alert("Added to cart");
+    }
+
+    async function loadCategories(){
+      const data = await apiGet("categories.php");
+      (data.categories || []).forEach(c => {
+        const op = document.createElement("option");
+        op.value = c.category_id;
+        op.textContent = c.category_name;
+        cat.appendChild(op);
+      });
+    }
+
+    function productCard(p){
+      const imgHtml = p.images
+        ? `<img src="${p.images.startsWith('uploads/') ? p.images : p.images}"
+               style="width:100%;max-width:220px;border-radius:10px;border:1px solid #eee;margin-top:10px;">`
+        : "";
+
+      return `
+        <div class="card">
+          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+            <div style="min-width:220px;max-width:220px;">
+              ${imgHtml || `<div style="height:140px;border:1px dashed #ddd;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#777;">No image</div>`}
+            </div>
+
+            <div style="flex:1;min-width:220px;">
+              <div style="font-size:18px;font-weight:700;margin-bottom:8px;">${p.name}</div>
+              <div style="color:#6b7280;margin-bottom:8px;">
+                <b>Price:</b> ${p.price} &nbsp; | &nbsp; <b>Stock:</b> ${p.stock_quantity}
+              </div>
+
+              ${p.technical_specs ? `<div style="color:#374151;margin-bottom:10px;"><b>Specs:</b> ${p.technical_specs}</div>` : ""}
+
+              <button type="button" onclick="add(${p.product_id})">Add to Cart</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadProducts(){
+      const cid = cat.value;
+      const url = cid ? `products.php?category_id=${cid}` : "products.php";
+      const data = await apiGet(url);
+
+      const ps = data.products || [];
+      if(!ps.length){
+        list.innerHTML = `<div class="card"><i>No products.</i></div>`;
+        return;
+      }
+
+      // Grid layout
+      list.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;">
+          ${ps.map(productCard).join("")}
+        </div>
+      `;
+    }
+
+    // events
+    cat.addEventListener("change", loadProducts);
+
+    // init
+    (async function init(){
+      await loadCategories();
+      await loadProducts();
+    })();
+  </script>
+</body>
+</html>

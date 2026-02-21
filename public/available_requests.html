@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Available Requests</title>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h3>Available Service Requests</h3>
+  <div id="list">Loading...</div>
+
+  <script>
+    async function load(){
+      const data = await apiPost("available_requests.php", {});
+      list.innerHTML = (data.requests||[]).map(r => `
+        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
+          <b>#${r.request_id}</b> | ${r.status} | ${r.priority_level}<br>
+          type: ${r.service_type}<br>
+          ${r.problem_description}<br>
+          <button onclick="accept(${r.request_id})">Accept</button>
+        </div>
+      `).join("") || "No available requests.";
+    }
+
+    async function accept(id){
+      const data = await apiPost("accept_request.php", {request_id:id});
+      if(data.ok){ alert("Accepted!"); load(); } else alert(JSON.stringify(data));
+    }
+
+    load();
+  </script>
+</body>
+</html>

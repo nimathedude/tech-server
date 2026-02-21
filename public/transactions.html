@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Transactions</title>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h3>My Transactions</h3>
+  <div id="list">Loading...</div>
+
+  <script>
+    async function load(){
+      if(!getToken()){ location.href="login.html"; return; }
+      const data = await apiPost("my_transactions.php", {});
+      const rows = data.transactions || [];
+      list.innerHTML = rows.map(t => `
+        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
+          <b>#${t.transaction_id}</b> | ${t.status}<br>
+          type: ${t.payment_type} | amount: ${t.amount}<br>
+          order_id: ${t.order_id ?? "-"} | request_id: ${t.request_id ?? "-"}<br>
+          date: ${t.payment_date}
+        </div>
+      `).join("") || "No transactions.";
+    }
+    load();
+  </script>
+</body>
+</html>

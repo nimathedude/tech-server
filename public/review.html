@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Review</title>
+</head>
+<body>
+  <div id="nav"></div>
+  <script>renderNav();</script>
+
+  <h3>Write Review (Product)</h3>
+
+  <input id="pid" placeholder="Product ID">
+  <br><br>
+  <input id="rating" placeholder="Rating (1-5)">
+  <br><br>
+  <textarea id="comment" placeholder="Comment"></textarea>
+  <br><br>
+
+  <button onclick="send()">Submit</button>
+
+  <script>
+    async function send(){
+      if(!getToken()){
+        location.href = "login.html";
+        return;
+      }
+
+      const data = await apiPost("reviews.php", {
+        product_id: parseInt(pid.value),
+        rating: parseInt(rating.value),
+        comment: comment.value
+      });
+
+      if(data.review_id){
+        alert("Review saved. ID = " + data.review_id);
+        pid.value = rating.value = comment.value = "";
+      } else {
+        alert(JSON.stringify(data));
+      }
+    }
+  </script>
+</body>
+</html>

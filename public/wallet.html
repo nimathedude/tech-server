@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <title>Wallet</title>
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h3>Wallet</h3>
+
+  <div id="info">Loading...</div>
+  <br>
+  <input id="amt" placeholder="Topup amount">
+  <button onclick="topup()">Top up</button>
+
+  <script>
+    async function load(){
+      if(!getToken()){ location.href="login.html"; return; }
+      const data = await apiPost("my_wallet.php", {});
+      if(data.wallet){
+        info.innerText = `Balance: ${data.wallet.balance} | Updated: ${data.wallet.last_updated}`;
+      } else {
+        info.innerText = JSON.stringify(data);
+      }
+    }
+
+    async function topup(){
+      const data = await apiPost("topup_wallet.php", {amount: parseFloat(amt.value)});
+      if(data.ok){ alert("Topup success"); amt.value=""; load(); }
+      else alert(JSON.stringify(data));
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Manage Request</title>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h3>Manage Service Request</h3>
+  <div id="msg" style="margin:10px 0;color:#b00;"></div>
+
+  <div id="info" style="border:1px solid #ccc;padding:10px;margin:10px 0;">Loading...</div>
+
+  <h4>Set Final Schedule Time</h4>
+  <input id="dt" placeholder="YYYY-MM-DD HH:MM:SS">
+  <button type="button" onclick="setSchedule()">Save Final Time</button>
+
+  <h4>Technical Report</h4>
+  <textarea id="report" rows="4" cols="60" placeholder="report content..."></textarea><br>
+  <input id="cost" placeholder="final cost (number)">
+  <button type="button" onclick="saveReport()">Save Report</button>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const requestId = parseInt(params.get("request_id") || "0");
+
+    const msgEl = document.getElementById("msg");
+    const infoEl = document.getElementById("info");
+    const dtEl = document.getElementById("dt");
+    const reportEl = document.getElementById("report");
+    const costEl = document.getElementById("cost");
+
+    function fmt(x){ return (x === null || x === undefined || x === "") ? "-" : x; }
+    function showErr(e){ msgEl.style.color="#b00"; msgEl.textContent = e; }
+    function showOk(t){ msgEl.style.color="green"; msgEl.textContent = t; }
+
+    async function load(){
+      if(!getToken()){ location.href="login.html"; return; }
+      if(!requestId){ showErr("request_id missing in URL"); return; }
+
+      const data = await apiPost("request_details.php", { request_id: requestId });
+      if(data.error){ showErr(JSON.stringify(data)); return; }
+
+      const r = data.request;
+      const sch = data.schedule;
+      const rep = data.report;
+
+      infoEl.innerHTML = `
+        <b>Request #${r.request_id}</b><br>
+        status: <b>${r.status}</b><br>
+        type: ${r.service_type}<br>
+        priority: ${r.priority_level}<br>
+        created: ${r.created_at}<br>
+        specialist_id: ${fmt(r.specialist_id)}<br>
+        description: ${fmt(r.problem_description)}<br>
+        service_address: ${fmt(r.service_address)}<br>
+        <hr>
+        schedule final_time: ${fmt(sch?.final_time)} (status: ${fmt(sch?.status)})<br>
+        report: ${fmt(rep?.report_content)}<br>
+        final_cost: ${fmt(rep?.final_cost)}<br>
+        completion_date: ${fmt(rep?.completion_date)}<br>
+      `;
+
+      if(sch?.final_time) dtEl.value = sch.final_time;
+      if(rep?.report_content) reportEl.value = rep.report_content;
+      if(rep?.final_cost !== null && rep?.final_cost !== undefined) costEl.value = rep.final_cost;
+    }
+
+    async function setSchedule(){
+      if(!dtEl.value){ showErr("final_time required"); return; }
+
+      const data = await apiPost("set_schedule.php", {
+        request_id: requestId,
+        final_time: dtEl.value
+      });
+
+      if(data.ok){ showOk("Final time saved."); load(); }
+      else showErr(JSON.stringify(data));
+    }
+
+    async function saveReport(){
+      if(!reportEl.value || !costEl.value){ showErr("report_content and final_cost required"); return; }
+
+      const data = await apiPost("save_report.php", {
+        request_id: requestId,
+        report_content: reportEl.value,
+        final_cost: Number(costEl.value)
+      });
+
+      if(data.ok){ showOk("Report saved."); load(); }
+      else showErr(JSON.stringify(data));
+    }
+
+    load();
+  </script>
+</body>
+</html>

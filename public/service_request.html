@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Service Request</title>
+</head>
+<div id="nav"></div>
+<script src="nav.js"></script>
+<script>renderNav();</script>
+
+<body>
+  <h3>Service Request</h3>
+
+  <div id="warn" style="color:red"></div>
+
+  <input id="type" placeholder="Service type (e.g. repair)">
+  <br><br>
+  <textarea id="desc" placeholder="Problem description"></textarea>
+  <br><br>
+  <input id="addr" placeholder="Service address">
+  <br><br>
+
+  <select id="prio">
+    <option value="low">low</option>
+    <option value="medium" selected>medium</option>
+    <option value="high">high</option>
+    <option value="urgent">urgent</option>
+  </select>
+
+  <br><br>
+  <button onclick="send()">Submit</button>
+
+  <p><a href="products.html">Back</a></p>
+
+  <script>
+    if(!getToken()){
+      warn.textContent = "Login first";
+    }
+
+    async function send(){
+      if(!getToken()){
+        location.href = "login.html";
+        return;
+      }
+
+      const data = await apiPost("service_requests.php", {
+        service_type: type.value,
+        problem_description: desc.value,
+        service_address: addr.value,
+        priority_level: prio.value
+      });
+
+      if(data.request_id){
+        alert("Request created. ID = " + data.request_id);
+        type.value = desc.value = addr.value = "";
+      } else {
+        alert(JSON.stringify(data));
+      }
+    }
+  </script>
+</body>
+</html>

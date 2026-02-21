@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>My Requests</title>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h3>My Requests</h3>
+  <div id="list">Loading...</div>
+
+  <script>
+    async function load(){
+      if(!getToken()){ location.href="login.html"; return; }
+
+      const userType = localStorage.getItem("user_type") || "customer";
+
+      // اگر متخصص هستی، درخواست‌های accept شده‌ی خودت رو می‌گیریم
+      const api = (userType === "specialist") ? "my_assigned_requests.php" : "my_requests.php";
+
+      const data = await apiPost(api, {});
+      const rows = data.requests || [];
+
+      list.innerHTML = rows.map(r => `
+        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
+          <b>#${r.request_id}</b> | ${r.status} | ${r.priority_level}<br>
+          type: ${r.service_type}<br>
+          created: ${r.created_at}<br>
+          specialist_id: ${r.specialist_id ?? "-"}<br>
+          <a href="manage_request.html?request_id=${r.request_id}">Manage</a>
+        </div>
+      `).join("") || "No requests.";
+    }
+
+    load();
+  </script>
+</body>
+</html>

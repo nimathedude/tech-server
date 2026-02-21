@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <meta charset="utf-8">
+  <title>Cart</title>
+</head>
+<div id="nav"></div>
+<script src="nav.js"></script>
+<script>renderNav();</script>
+
+<body>
+  <h3>Cart</h3>
+
+  <div id="warn" style="color:red"></div>
+  <pre id="c"></pre>
+
+  <button onclick="checkout()">Checkout</button>
+  <p><a href="products.html">Back to Products</a></p>
+
+  <script>
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    c.textContent = JSON.stringify(cart, null, 2);
+
+    if(!getToken()){
+      warn.textContent = "You are not logged in. Go to login.html first.";
+    }
+
+    async function checkout(){
+      if(!getToken()){
+        alert("Login first: open login.html");
+        location.href = "login.html";
+        return;
+      }
+
+      const data = await apiPost("orders.php", { items: cart });
+
+      if(data.order_id){
+        localStorage.removeItem("cart");
+        alert(`Order created! id=${data.order_id} total=${data.total}`);
+        c.textContent = "[]";
+      } else {
+        alert(JSON.stringify(data));
+      }
+    }
+  </script>
+</body>
+</html>

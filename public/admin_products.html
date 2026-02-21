@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+
+  <meta charset="utf-8">
+  <title>Admin - Products</title>
+</head>
+<body>
+  <div id="nav"></div><script>renderNav();</script>
+
+  <h2>Admin Products</h2>
+  <div id="msg" style="margin:10px 0;color:#b00;"></div>
+
+  <div style="border:1px solid #ccc;padding:12px;margin:12px 0;">
+    <h3>Add Product</h3>
+
+    <label>Category</label><br>
+    <select id="category_id"></select><br><br>
+
+    <label>Name</label><br>
+    <input id="name" placeholder="Product name"><br><br>
+
+    <label>Technical specs</label><br>
+    <textarea id="technical_specs" rows="3" cols="60"></textarea><br><br>
+
+    <label>Stock quantity</label><br>
+    <input id="stock_quantity" type="number" value="0"><br><br>
+
+    <label>Price</label><br>
+    <input id="price" type="number" step="0.01" value="0"><br><br>
+
+    <label>Warranty info</label><br>
+    <input id="warranty_info" placeholder="..."><br><br>
+
+    <label>Warranty expiry (text/date)</label><br>
+    <input id="warranty_expiry" placeholder="YYYY-MM-DD (optional)"><br><br>
+
+    <label>Discount % (0..100)</label><br>
+    <input id="discount_percentage" type="number" step="0.01" value="0"><br><br>
+
+    <label>Image</label><br>
+    <input id="image" type="file" accept="image/*"><br><br>
+
+    <button onclick="createProduct()">Create</button>
+  </div>
+
+  <h3>Products List</h3>
+  <div id="list">Loading...</div>
+
+  <script>
+    const msg = document.getElementById("msg");
+    const list = document.getElementById("list");
+
+    async function loadCategories(){
+      const data = await fetch("/api/categories.php").then(r=>r.json());
+      const cats = data.categories || [];
+      category_id.innerHTML = cats.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join("");
+    }
+
+    async function loadProducts(){
+      const data = await fetch("/api/products.php").then(r=>r.json());
+      const ps = data.products || [];
+
+      list.innerHTML = ps.map(p => `
+        <div style="border:1px solid #ddd;padding:10px;margin:10px 0;">
+          <b>#${p.product_id}</b> | ${p.name} | price: ${p.price} | stock: ${p.stock_quantity}
+          | cat: ${p.category_id} | discount: ${p.discount_percentage ?? 0}%
+          <div style="margin-top:8px;">
+            ${p.images ? `<img src="/public/${p.images}" style="max-height:80px;border:1px solid #ccc;">` : "<i>No image</i>"}
+          </div>
+          <div style="margin-top:8px;">
+            <button onclick="del(${p.product_id})">Delete</button>
+          </div>
+        </div>
+      `).join("") || "<i>No products.</i>";
+    }
+
+    async function createProduct(){
+      if(!getToken()){ location.href="login.html"; return; }
+      msg.style.color="#b00";
+      msg.textContent = "Uploading...";
+
+      const fd = new FormData();
+      fd.append("category_id", category_id.value);
+      fd.append("name", name.value);
+      fd.append("technical_specs", technical_specs.value);
+      fd.append("stock_quantity", stock_quantity.value);
+      fd.append("price", price.value);
+      fd.append("warranty_info", warranty_info.value);
+      fd.append("warranty_expiry", warranty_expiry.value);
+      fd.append("discount_percentage", discount_percentage.value);
+
+      if(image.files && image.files[0]) fd.append("image", image.files[0]);
+
+      const res = await fetch("/api/admin_product_create.php", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + getToken() },
+        body: fd
+      });
+
+      const data = await res.json();
+      if(!res.ok || data.error){
+        msg.textContent = JSON.stringify(data);
+        return;
+      }
+
+      msg.style.color="green";
+      msg.textContent = "Created product #" + data.product_id;
+      // reset
+      name.value = "";
+      technical_specs.value = "";
+      stock_quantity.value = "0";
+      price.value = "0";
+      warranty_info.value = "";
+      warranty_expiry.value = "";
+      discount_percentage.value = "0";
+      image.value = "";
+
+      await loadProducts();
+    }
+
+    async function del(id){
+      if(!confirm("Delete product #" + id + "?")) return;
+      msg.style.color="#b00";
+      msg.textContent = "Deleting...";
+
+      const data = await apiPost("admin_product_delete.php", { product_id: id });
+      if(data.ok){
+        msg.style.color="green";
+        msg.textContent = "Deleted.";
+        loadProducts();
+      } else {
+        msg.style.color="#b00";
+        msg.textContent = JSON.stringify(data);
+      }
+    }
+
+    async function init(){
+      if(!getToken()){ location.href="login.html"; return; }
+      await loadCategories();
+      await loadProducts();
+    }
+    init();
+  </script>
+</body>
+</html>
