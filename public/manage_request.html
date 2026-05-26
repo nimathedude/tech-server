@@ -1,89 +1,140 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manage Request</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Request workspace</span>
+      <h1 class="page-title">Manage a service request</h1>
+      <p class="page-subtitle">Update the final visit time and save the specialist report from one focused page.</p>
+    </section>
 
-  <h3>Manage Service Request</h3>
-  <div id="msg" style="margin:10px 0;color:#b00;"></div>
+    <div id="msg" class="message"></div>
 
-  <div id="info" style="border:1px solid #ccc;padding:10px;margin:10px 0;">Loading...</div>
+    <section id="info" class="card">Loading...</section>
 
-  <h4>Set Final Schedule Time</h4>
-  <input id="dt" placeholder="YYYY-MM-DD HH:MM:SS">
-  <button type="button" onclick="setSchedule()">Save Final Time</button>
+    <section class="cards-grid">
+      <article class="card form-stack">
+        <span class="card-title">Final schedule</span>
+        <div class="field">
+          <label for="dt">Final time</label>
+          <input id="dt" placeholder="YYYY-MM-DD HH:MM:SS">
+        </div>
+        <button type="button" onclick="setSchedule()">Save final time</button>
+      </article>
 
-  <h4>Technical Report</h4>
-  <textarea id="report" rows="4" cols="60" placeholder="report content..."></textarea><br>
-  <input id="cost" placeholder="final cost (number)">
-  <button type="button" onclick="saveReport()">Save Report</button>
+      <article class="card form-stack">
+        <span class="card-title">Technical report</span>
+        <div class="field">
+          <label for="report">Report content</label>
+          <textarea id="report" placeholder="Summarize the work completed"></textarea>
+        </div>
+        <div class="field">
+          <label for="cost">Final cost</label>
+          <input id="cost" placeholder="Final cost">
+        </div>
+        <button type="button" onclick="saveReport()">Save report</button>
+      </article>
+    </section>
+  </main>
 
   <script>
-    const params = new URLSearchParams(location.search);
-    const requestId = parseInt(params.get("request_id") || "0");
+    renderNav();
 
+    const params = new URLSearchParams(location.search);
+    const requestId = parseInt(params.get("request_id") || "0", 10);
     const msgEl = document.getElementById("msg");
     const infoEl = document.getElementById("info");
     const dtEl = document.getElementById("dt");
     const reportEl = document.getElementById("report");
     const costEl = document.getElementById("cost");
 
-    function fmt(x){ return (x === null || x === undefined || x === "") ? "-" : x; }
-    function showErr(e){ msgEl.style.color="#b00"; msgEl.textContent = e; }
-    function showOk(t){ msgEl.style.color="green"; msgEl.textContent = t; }
-
-    async function load(){
-      if(!getToken()){ location.href="login.html"; return; }
-      if(!requestId){ showErr("request_id missing in URL"); return; }
-
-      const data = await apiPost("request_details.php", { request_id: requestId });
-      if(data.error){ showErr(JSON.stringify(data)); return; }
-
-      const r = data.request;
-      const sch = data.schedule;
-      const rep = data.report;
-
-      infoEl.innerHTML = `
-        <b>Request #${r.request_id}</b><br>
-        status: <b>${r.status}</b><br>
-        type: ${r.service_type}<br>
-        priority: ${r.priority_level}<br>
-        created: ${r.created_at}<br>
-        specialist_id: ${fmt(r.specialist_id)}<br>
-        description: ${fmt(r.problem_description)}<br>
-        service_address: ${fmt(r.service_address)}<br>
-        <hr>
-        schedule final_time: ${fmt(sch?.final_time)} (status: ${fmt(sch?.status)})<br>
-        report: ${fmt(rep?.report_content)}<br>
-        final_cost: ${fmt(rep?.final_cost)}<br>
-        completion_date: ${fmt(rep?.completion_date)}<br>
-      `;
-
-      if(sch?.final_time) dtEl.value = sch.final_time;
-      if(rep?.report_content) reportEl.value = rep.report_content;
-      if(rep?.final_cost !== null && rep?.final_cost !== undefined) costEl.value = rep.final_cost;
+    function showErr(text) {
+      setMessage(msgEl, text, "error");
     }
 
-    async function setSchedule(){
-      if(!dtEl.value){ showErr("final_time required"); return; }
+    function showOk(text) {
+      setMessage(msgEl, text, "success");
+    }
+
+    async function load() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
+      if (!requestId) {
+        showErr("request_id missing in URL");
+        return;
+      }
+
+      const data = await apiPost("request_details.php", { request_id: requestId });
+      if (data.error) {
+        showErr(JSON.stringify(data));
+        return;
+      }
+
+      const request = data.request;
+      const schedule = data.schedule;
+      const report = data.report;
+
+      infoEl.innerHTML = `
+        <span class="card-title">Request #${request.request_id}</span>
+        <h3>${escapeHtml(fmt(request.service_type))}</h3>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>Status</strong><span>${fmt(request.status)}</span></div>
+          <div class="meta-item"><strong>Priority</strong><span>${fmt(request.priority_level)}</span></div>
+          <div class="meta-item"><strong>Created</strong><span>${fmt(request.created_at)}</span></div>
+          <div class="meta-item"><strong>Specialist ID</strong><span>${fmt(request.specialist_id)}</span></div>
+          <div class="meta-item"><strong>Address</strong><span>${fmt(request.service_address)}</span></div>
+        </div>
+        <p>${escapeHtml(fmt(request.problem_description))}</p>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>Final time</strong><span>${fmt(schedule?.final_time)}</span></div>
+          <div class="meta-item"><strong>Schedule status</strong><span>${fmt(schedule?.status)}</span></div>
+          <div class="meta-item"><strong>Report</strong><span>${fmt(report?.report_content)}</span></div>
+          <div class="meta-item"><strong>Final cost</strong><span>${fmt(report?.final_cost)}</span></div>
+          <div class="meta-item"><strong>Completion date</strong><span>${fmt(report?.completion_date)}</span></div>
+        </div>
+      `;
+
+      if (schedule?.final_time) dtEl.value = schedule.final_time;
+      if (report?.report_content) reportEl.value = report.report_content;
+      if (report?.final_cost !== null && report?.final_cost !== undefined) costEl.value = report.final_cost;
+    }
+
+    async function setSchedule() {
+      if (!dtEl.value) {
+        showErr("final_time required");
+        return;
+      }
 
       const data = await apiPost("set_schedule.php", {
         request_id: requestId,
         final_time: dtEl.value
       });
 
-      if(data.ok){ showOk("Final time saved."); load(); }
-      else showErr(JSON.stringify(data));
+      if (data.ok) {
+        showOk("Final time saved.");
+        load();
+        return;
+      }
+
+      showErr(JSON.stringify(data));
     }
 
-    async function saveReport(){
-      if(!reportEl.value || !costEl.value){ showErr("report_content and final_cost required"); return; }
+    async function saveReport() {
+      if (!reportEl.value || !costEl.value) {
+        showErr("report_content and final_cost required");
+        return;
+      }
 
       const data = await apiPost("save_report.php", {
         request_id: requestId,
@@ -91,8 +142,13 @@
         final_cost: Number(costEl.value)
       });
 
-      if(data.ok){ showOk("Report saved."); load(); }
-      else showErr(JSON.stringify(data));
+      if (data.ok) {
+        showOk("Report saved.");
+        load();
+        return;
+      }
+
+      showErr(JSON.stringify(data));
     }
 
     load();

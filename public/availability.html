@@ -1,37 +1,77 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Availability</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Specialist schedule</span>
+      <h1 class="page-title">Set your availability</h1>
+      <p class="page-subtitle">Add time windows so you can accept service requests more efficiently.</p>
+    </section>
 
-  <h3>My Availability</h3>
+    <section class="card form-stack">
+      <div class="form-grid two">
+        <div class="field">
+          <label for="from">Available from</label>
+          <input id="from" placeholder="YYYY-MM-DD HH:MM:SS">
+        </div>
+        <div class="field">
+          <label for="to">Available to</label>
+          <input id="to" placeholder="YYYY-MM-DD HH:MM:SS">
+        </div>
+      </div>
+      <div class="button-row">
+        <button type="button" onclick="addA()">Add availability</button>
+      </div>
+    </section>
 
-  <input id="from" placeholder="from (YYYY-MM-DD HH:MM:SS)">
-  <input id="to" placeholder="to (YYYY-MM-DD HH:MM:SS)">
-  <button onclick="addA()">Add</button>
-
-  <div id="list" style="margin-top:12px;">Loading...</div>
+    <section class="card">
+      <div id="list" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
-    async function load(){
+    renderNav();
+
+    async function load() {
       const data = await apiPost("my_availability.php", {});
-      list.innerHTML = (data.availability||[]).map(a => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          #${a.availability_id} | ${a.status}<br>
-          ${a.available_from} → ${a.available_to}
-        </div>
-      `).join("") || "No availability.";
+      const rows = data.availability || [];
+      list.innerHTML = listOrEmpty(rows.map((availability) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Availability #${availability.availability_id}</span>
+            <span class="badge">${escapeHtml(availability.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>From</strong><span>${fmt(availability.available_from)}</span></div>
+            <div class="meta-item"><strong>To</strong><span>${fmt(availability.available_to)}</span></div>
+          </div>
+        </article>
+      `).join(""), "No availability yet.");
     }
 
-    async function addA(){
-      const data = await apiPost("add_availability.php", {available_from: from.value, available_to: to.value});
-      if(data.ok){ from.value=to.value=""; load(); } else alert(JSON.stringify(data));
+    async function addA() {
+      const data = await apiPost("add_availability.php", {
+        available_from: from.value,
+        available_to: to.value
+      });
+
+      if (data.ok) {
+        from.value = "";
+        to.value = "";
+        load();
+        return;
+      }
+
+      alert(JSON.stringify(data));
     }
 
     load();

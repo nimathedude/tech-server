@@ -1,37 +1,68 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wallet</title>
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Wallet</span>
+      <h1 class="page-title">Balance and top-up</h1>
+      <p class="page-subtitle">Check your current balance and quickly add funds for upcoming orders.</p>
+    </section>
 
-  <h3>Wallet</h3>
-
-  <div id="info">Loading...</div>
-  <br>
-  <input id="amt" placeholder="Topup amount">
-  <button onclick="topup()">Top up</button>
+    <section class="cards-grid">
+      <article class="card">
+        <span class="card-title">Current balance</span>
+        <div id="info" class="stat-value">Loading...</div>
+        <p id="updatedAt" class="muted"></p>
+      </article>
+      <article class="card form-stack">
+        <span class="card-title">Add funds</span>
+        <div class="field">
+          <label for="amt">Top-up amount</label>
+          <input id="amt" placeholder="1000">
+        </div>
+        <div class="button-row">
+          <button type="button" onclick="topup()">Top up</button>
+        </div>
+      </article>
+    </section>
+  </main>
 
   <script>
-    async function load(){
-      if(!getToken()){ location.href="login.html"; return; }
-      const data = await apiPost("my_wallet.php", {});
-      if(data.wallet){
-        info.innerText = `Balance: ${data.wallet.balance} | Updated: ${data.wallet.last_updated}`;
-      } else {
-        info.innerText = JSON.stringify(data);
+    renderNav();
+
+    async function load() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
       }
+      const data = await apiPost("my_wallet.php", {});
+      if (data.wallet) {
+        info.textContent = money(data.wallet.balance);
+        updatedAt.textContent = `Last updated: ${fmt(data.wallet.last_updated)}`;
+        return;
+      }
+      info.textContent = JSON.stringify(data);
+      updatedAt.textContent = "";
     }
 
-    async function topup(){
-      const data = await apiPost("topup_wallet.php", {amount: parseFloat(amt.value)});
-      if(data.ok){ alert("Topup success"); amt.value=""; load(); }
-      else alert(JSON.stringify(data));
+    async function topup() {
+      const data = await apiPost("topup_wallet.php", { amount: parseFloat(amt.value) });
+      if (data.ok) {
+        alert("Top-up successful.");
+        amt.value = "";
+        load();
+        return;
+      }
+      alert(JSON.stringify(data));
     }
 
     load();

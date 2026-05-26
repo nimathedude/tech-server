@@ -1,60 +1,74 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Register</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <h3>Register</h3>
-
-  <div id="msg" style="margin:10px 0;color:#b00;"></div>
-
-  <input id="fn" placeholder="First name"><br><br>
-  <input id="ln" placeholder="Last name"><br><br>
-  <input id="em" placeholder="Email"><br><br>
-  <input id="pw" placeholder="Password" type="password"><br><br>
-
-  <label>User type:</label>
-  <select id="ut">
-    <option value="customer" selected>customer</option>
-    <option value="specialist">specialist</option>
-  </select>
-
-  <br><br>
-  <button type="button" id="btn">Create account</button>
-
-  <p>Already have an account? <a href="login.html">Login</a></p>
-
+  <div id="nav"></div>
+  <main class="auth-shell">
+    <section class="auth-card form-stack">
+      <span class="eyebrow">New account</span>
+      <h1 class="hero-title">Create your Smart Care profile</h1>
+      <p class="muted">Register as a customer or specialist to start ordering and handling requests.</p>
+      <div id="msg" class="message"></div>
+      <div class="form-grid two">
+        <div class="field">
+          <label for="fn">First name</label>
+          <input id="fn" placeholder="Nima">
+        </div>
+        <div class="field">
+          <label for="ln">Last name</label>
+          <input id="ln" placeholder="Ahmadi">
+        </div>
+      </div>
+      <div class="field">
+        <label for="em">Email</label>
+        <input id="em" type="email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="pw">Password</label>
+        <input id="pw" type="password" placeholder="Choose a password">
+      </div>
+      <div class="field">
+        <label for="ut">User type</label>
+        <select id="ut">
+          <option value="customer" selected>Customer</option>
+          <option value="specialist">Specialist</option>
+        </select>
+      </div>
+      <div class="button-row">
+        <button type="button" id="btn">Create account</button>
+        <a class="button-ghost" href="login.html">I already have an account</a>
+      </div>
+    </section>
+  </main>
   <script>
-    // اگر app.js لود نشده باشه همینجا معلوم می‌شه
-    if (typeof apiPost !== "function") {
-      msg.textContent = "ERROR: app.js not loaded or apiPost() not defined";
-    }
-btn.addEventListener("click", async () => {
-  msg.style.color = "#b00";
-  msg.textContent = "Sending...";
+    renderNav();
 
-  const data = await apiPost("auth.php?action=register", {
-    first_name: fn.value,
-    last_name: ln.value,
-    email: em.value,
-    password: pw.value,
-    user_type: ut.value
-  });
+    btn.addEventListener("click", async () => {
+      setMessage("msg", "Creating your account...", "warning");
+      const data = await apiPost("auth.php?action=register", {
+        first_name: fn.value,
+        last_name: ln.value,
+        email: em.value,
+        password: pw.value,
+        user_type: ut.value
+      });
 
-  if (data.token) {
-    setToken(data.token);
-    msg.style.color = "green";
-    msg.textContent = "Registered successfully!";
-    location.href = "products.html";
-  } else {
-    msg.textContent = JSON.stringify(data);
-  }
-});
+      if (data.token) {
+        setToken(data.token);
+        localStorage.setItem("user_type", data.user_type || ut.value);
+        location.href = "products.html";
+        return;
+      }
 
+      setMessage("msg", JSON.stringify(data), "error");
+    });
   </script>
 </body>
 </html>

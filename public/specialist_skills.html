@@ -1,39 +1,67 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Specialist Skills</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Capabilities</span>
+      <h1 class="page-title">Manage your specialist skills</h1>
+      <p class="page-subtitle">Attach skills to your specialist profile so available jobs match your expertise.</p>
+    </section>
 
-  <h3>My Skills</h3>
+    <section class="card form-stack">
+      <div class="field">
+        <label for="skill">Available skills</label>
+        <select id="skill"></select>
+      </div>
+      <div class="button-row">
+        <button type="button" onclick="addSkill()">Add skill</button>
+      </div>
+    </section>
 
-  <select id="skill"></select>
-  <button onclick="addSkill()">Add</button>
-
-  <div id="mine" style="margin-top:12px;">Loading...</div>
+    <section class="card">
+      <div id="mine" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
-    async function loadAll(){
-      const s = await apiGet("skills.php");
-      skill.innerHTML = (s.skills||[]).map(x => `<option value="${x.skill_id}">${x.skill_name}</option>`).join("");
+    renderNav();
+
+    async function loadAll() {
+      const data = await apiGet("skills.php");
+      skill.innerHTML = (data.skills || []).map((item) => `<option value="${item.skill_id}">${escapeHtml(item.skill_name)}</option>`).join("");
     }
 
-    async function loadMine(){
+    async function loadMine() {
       const data = await apiPost("my_skills.php", {});
-      mine.innerHTML = (data.skills||[]).map(x => `<div>- ${x.skill_name}</div>`).join("") || "No skills yet.";
+      const skills = data.skills || [];
+      mine.innerHTML = listOrEmpty(skills.map((item) => `
+        <article class="list-card">
+          <span class="status-pill">Skill</span>
+          <h3>${escapeHtml(item.skill_name)}</h3>
+        </article>
+      `).join(""), "No skills yet.");
     }
 
-    async function addSkill(){
-      const data = await apiPost("add_skill_to_me.php", {skill_id: parseInt(skill.value)});
-      if(data.ok){ loadMine(); } else alert(JSON.stringify(data));
+    async function addSkill() {
+      const data = await apiPost("add_skill_to_me.php", { skill_id: parseInt(skill.value, 10) });
+      if (data.ok) {
+        loadMine();
+        return;
+      }
+      alert(JSON.stringify(data));
     }
 
-    loadAll(); loadMine();
+    loadAll();
+    loadMine();
   </script>
 </body>
 </html>

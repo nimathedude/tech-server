@@ -1,32 +1,55 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Transactions</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Payments</span>
+      <h1 class="page-title">Your transactions</h1>
+      <p class="page-subtitle">Review wallet top-ups, payments and the order or request linked to each transaction.</p>
+    </section>
 
-  <h3>My Transactions</h3>
-  <div id="list">Loading...</div>
+    <section class="card">
+      <div id="list" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
-    async function load(){
-      if(!getToken()){ location.href="login.html"; return; }
+    renderNav();
+
+    async function load() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
+
       const data = await apiPost("my_transactions.php", {});
       const rows = data.transactions || [];
-      list.innerHTML = rows.map(t => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          <b>#${t.transaction_id}</b> | ${t.status}<br>
-          type: ${t.payment_type} | amount: ${t.amount}<br>
-          order_id: ${t.order_id ?? "-"} | request_id: ${t.request_id ?? "-"}<br>
-          date: ${t.payment_date}
-        </div>
-      `).join("") || "No transactions.";
+      list.innerHTML = listOrEmpty(rows.map((tx) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Transaction #${tx.transaction_id}</span>
+            <span class="badge">${escapeHtml(tx.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Type</strong><span>${fmt(tx.payment_type)}</span></div>
+            <div class="meta-item"><strong>Amount</strong><span>${money(tx.amount)}</span></div>
+            <div class="meta-item"><strong>Order ID</strong><span>${fmt(tx.order_id)}</span></div>
+            <div class="meta-item"><strong>Request ID</strong><span>${fmt(tx.request_id)}</span></div>
+            <div class="meta-item"><strong>Date</strong><span>${fmt(tx.payment_date)}</span></div>
+          </div>
+        </article>
+      `).join(""), "No transactions found.");
     }
+
     load();
   </script>
 </body>

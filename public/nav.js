@@ -1,58 +1,74 @@
-function renderNav(){
+function currentPage() {
+  return location.pathname.split("/").pop() || "index.html";
+}
+
+function navLink(href, label) {
+  const active = currentPage() === href ? " active" : "";
+  return `<a class="nav-link${active}" href="${href}">${label}</a>`;
+}
+
+function renderNav() {
   const nav = document.getElementById("nav");
-  if(!nav) return;
+  if (!nav) return;
 
   const token = getToken();
-
-  if(!token){
-    nav.innerHTML = `
-      <div style="padding:10px;border:1px solid #ddd;margin-bottom:10px;">
-        <a href="login.html">Login</a> |
-        <a href="register.html">Register</a>
-      </div>
-    `;
-    return;
-  }
-
   const userType = localStorage.getItem("user_type") || "customer";
 
-  let specialistLinks = "";
-  if(userType === "specialist"){
-    specialistLinks = `
-      | <a href="available_requests.html">Accept Requests</a>
-      | <a href="specialist_skills.html">My Skills</a>
-      | <a href="availability.html">Availability</a>
-    `;
+  let links = token
+    ? [
+        ["products.html", "Products"],
+        ["cart.html", "Cart"],
+        ["profile.html", "Profile"],
+        ["wallet.html", "Wallet"],
+        ["transactions.html", "Transactions"],
+        ["service_request.html", "Service Request"],
+        ["my_orders.html", "Orders"],
+        ["my_requests.html", "Requests"],
+        ["review.html", "Review"]
+      ]
+    : [
+        ["login.html", "Login"],
+        ["register.html", "Register"],
+        ["products.html", "Browse Store"]
+      ];
+
+  if (userType === "specialist" && token) {
+    links = links.concat([
+      ["available_requests.html", "Available Jobs"],
+      ["specialist_skills.html", "Skills"],
+      ["availability.html", "Availability"]
+    ]);
   }
 
- let adminLinks = "";
-if(userType === "admin"){
-  adminLinks = `
-    | <a href="admin.html">Admin</a>
-    | <a href="admin_products.html">Admin Products</a>
-  `;
-}
-
+  if (userType === "admin" && token) {
+    links = links.concat([
+      ["admin.html", "Admin"],
+      ["admin_products.html", "Manage Products"]
+    ]);
+  }
 
   nav.innerHTML = `
-    <div style="padding:10px;border:1px solid #ddd;margin-bottom:10px;">
-      <a href="profile.html">Profile</a> |
-      <a href="products.html">Products</a> |
-      <a href="cart.html">Cart</a> |
-      <a href="wallet.html">Wallet</a> |
-      <a href="transactions.html">Transactions</a> |
-      <a href="service_request.html">Service Request</a> |
-      <a href="my_orders.html">My Orders</a> |
-      <a href="my_requests.html">My Requests</a> |
-      <a href="review.html">Review</a>
-      ${specialistLinks}
-      ${adminLinks}
-      <button onclick="logout()" style="float:right;">Logout</button>
-    </div>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brandmark" href="products.html">
+          <span class="brandmark-badge">SC</span>
+          <span class="brandmark-text">
+            <span>Smart Care</span>
+            <small>Store, wallet and service desk</small>
+          </span>
+        </a>
+        <div class="nav-panel">
+          <nav class="nav-links">
+            ${links.map(([href, label]) => navLink(href, label)).join("")}
+          </nav>
+          ${token ? '<button type="button" onclick="logout()">Logout</button>' : ""}
+        </div>
+      </div>
+    </header>
   `;
 }
 
-function logout(){
+function logout() {
   localStorage.removeItem("token");
   localStorage.removeItem("cart");
   localStorage.removeItem("user_type");

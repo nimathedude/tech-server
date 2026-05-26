@@ -1,88 +1,122 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
-
   <meta charset="utf-8">
-  <title>Admin - Products</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Products</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Catalog management</span>
+      <h1 class="page-title">Admin products</h1>
+      <p class="page-subtitle">Create, review and remove products with a more structured editing flow.</p>
+    </section>
 
-  <h2>Admin Products</h2>
-  <div id="msg" style="margin:10px 0;color:#b00;"></div>
+    <div id="msg" class="message"></div>
 
-  <div style="border:1px solid #ccc;padding:12px;margin:12px 0;">
-    <h3>Add Product</h3>
+    <section class="card form-stack">
+      <span class="card-title">Add product</span>
+      <div class="form-grid two">
+        <div class="field">
+          <label for="category_id">Category</label>
+          <select id="category_id"></select>
+        </div>
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" placeholder="Product name">
+        </div>
+      </div>
+      <div class="field">
+        <label for="technical_specs">Technical specs</label>
+        <textarea id="technical_specs" rows="3"></textarea>
+      </div>
+      <div class="form-grid two">
+        <div class="field">
+          <label for="stock_quantity">Stock quantity</label>
+          <input id="stock_quantity" type="number" value="0">
+        </div>
+        <div class="field">
+          <label for="price">Price</label>
+          <input id="price" type="number" step="0.01" value="0">
+        </div>
+        <div class="field">
+          <label for="warranty_info">Warranty info</label>
+          <input id="warranty_info" placeholder="Warranty details">
+        </div>
+        <div class="field">
+          <label for="warranty_expiry">Warranty expiry</label>
+          <input id="warranty_expiry" placeholder="YYYY-MM-DD">
+        </div>
+        <div class="field">
+          <label for="discount_percentage">Discount %</label>
+          <input id="discount_percentage" type="number" step="0.01" value="0">
+        </div>
+        <div class="field">
+          <label for="image">Image</label>
+          <input id="image" type="file" accept="image/*">
+        </div>
+      </div>
+      <div class="button-row">
+        <button type="button" onclick="createProduct()">Create product</button>
+      </div>
+    </section>
 
-    <label>Category</label><br>
-    <select id="category_id"></select><br><br>
-
-    <label>Name</label><br>
-    <input id="name" placeholder="Product name"><br><br>
-
-    <label>Technical specs</label><br>
-    <textarea id="technical_specs" rows="3" cols="60"></textarea><br><br>
-
-    <label>Stock quantity</label><br>
-    <input id="stock_quantity" type="number" value="0"><br><br>
-
-    <label>Price</label><br>
-    <input id="price" type="number" step="0.01" value="0"><br><br>
-
-    <label>Warranty info</label><br>
-    <input id="warranty_info" placeholder="..."><br><br>
-
-    <label>Warranty expiry (text/date)</label><br>
-    <input id="warranty_expiry" placeholder="YYYY-MM-DD (optional)"><br><br>
-
-    <label>Discount % (0..100)</label><br>
-    <input id="discount_percentage" type="number" step="0.01" value="0"><br><br>
-
-    <label>Image</label><br>
-    <input id="image" type="file" accept="image/*"><br><br>
-
-    <button onclick="createProduct()">Create</button>
-  </div>
-
-  <h3>Products List</h3>
-  <div id="list">Loading...</div>
+    <section class="card">
+      <span class="card-title">Products list</span>
+      <div id="list" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
+    renderNav();
+
     const msg = document.getElementById("msg");
     const list = document.getElementById("list");
 
-    async function loadCategories(){
-      const data = await fetch("/api/categories.php").then(r=>r.json());
+    async function loadCategories() {
+      const data = await fetch("/api/categories.php").then((r) => r.json());
       const cats = data.categories || [];
-      category_id.innerHTML = cats.map(c => `<option value="${c.category_id}">${c.category_name}</option>`).join("");
+      category_id.innerHTML = cats.map((cat) => `<option value="${cat.category_id}">${escapeHtml(cat.category_name)}</option>`).join("");
     }
 
-    async function loadProducts(){
-      const data = await fetch("/api/products.php").then(r=>r.json());
-      const ps = data.products || [];
+    async function loadProducts() {
+      const data = await fetch("/api/products.php").then((r) => r.json());
+      const products = data.products || [];
 
-      list.innerHTML = ps.map(p => `
-        <div style="border:1px solid #ddd;padding:10px;margin:10px 0;">
-          <b>#${p.product_id}</b> | ${p.name} | price: ${p.price} | stock: ${p.stock_quantity}
-          | cat: ${p.category_id} | discount: ${p.discount_percentage ?? 0}%
-          <div style="margin-top:8px;">
-            ${p.images ? `<img src="/public/${p.images}" style="max-height:80px;border:1px solid #ccc;">` : "<i>No image</i>"}
+      list.innerHTML = listOrEmpty(products.map((product) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Product #${product.product_id}</span>
+            <span class="badge">Stock ${fmt(product.stock_quantity)}</span>
           </div>
-          <div style="margin-top:8px;">
-            <button onclick="del(${p.product_id})">Delete</button>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Name</strong><span>${escapeHtml(product.name)}</span></div>
+            <div class="meta-item"><strong>Price</strong><span>${money(product.price)}</span></div>
+            <div class="meta-item"><strong>Category ID</strong><span>${fmt(product.category_id)}</span></div>
+            <div class="meta-item"><strong>Discount</strong><span>${fmt(product.discount_percentage ?? 0)}%</span></div>
           </div>
-        </div>
-      `).join("") || "<i>No products.</i>";
+          <div class="product-media" style="max-width:240px;">
+            ${product.images ? `<img src="/public/${escapeHtml(product.images)}" alt="${escapeHtml(product.name)}">` : '<div class="placeholder-media">No image</div>'}
+          </div>
+          <div class="button-row">
+            <button type="button" class="button-danger" onclick="del(${product.product_id})">Delete</button>
+          </div>
+        </article>
+      `).join(""), "No products.");
     }
 
-    async function createProduct(){
-      if(!getToken()){ location.href="login.html"; return; }
-      msg.style.color="#b00";
-      msg.textContent = "Uploading...";
+    async function createProduct() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
 
+      setMessage(msg, "Uploading...", "warning");
       const fd = new FormData();
       fd.append("category_id", category_id.value);
       fd.append("name", name.value);
@@ -92,24 +126,21 @@
       fd.append("warranty_info", warranty_info.value);
       fd.append("warranty_expiry", warranty_expiry.value);
       fd.append("discount_percentage", discount_percentage.value);
-
-      if(image.files && image.files[0]) fd.append("image", image.files[0]);
+      if (image.files && image.files[0]) fd.append("image", image.files[0]);
 
       const res = await fetch("/api/admin_product_create.php", {
         method: "POST",
-        headers: { "Authorization": "Bearer " + getToken() },
+        headers: { Authorization: `Bearer ${getToken()}` },
         body: fd
       });
 
       const data = await res.json();
-      if(!res.ok || data.error){
-        msg.textContent = JSON.stringify(data);
+      if (!res.ok || data.error) {
+        setMessage(msg, JSON.stringify(data), "error");
         return;
       }
 
-      msg.style.color="green";
-      msg.textContent = "Created product #" + data.product_id;
-      // reset
+      setMessage(msg, `Created product #${data.product_id}`, "success");
       name.value = "";
       technical_specs.value = "";
       stock_quantity.value = "0";
@@ -118,32 +149,29 @@
       warranty_expiry.value = "";
       discount_percentage.value = "0";
       image.value = "";
-
-      await loadProducts();
+      loadProducts();
     }
 
-    async function del(id){
-      if(!confirm("Delete product #" + id + "?")) return;
-      msg.style.color="#b00";
-      msg.textContent = "Deleting...";
-
+    async function del(id) {
+      if (!confirm(`Delete product #${id}?`)) return;
+      setMessage(msg, "Deleting...", "warning");
       const data = await apiPost("admin_product_delete.php", { product_id: id });
-      if(data.ok){
-        msg.style.color="green";
-        msg.textContent = "Deleted.";
+      if (data.ok) {
+        setMessage(msg, "Deleted.", "success");
         loadProducts();
-      } else {
-        msg.style.color="#b00";
-        msg.textContent = JSON.stringify(data);
+        return;
       }
+      setMessage(msg, JSON.stringify(data), "error");
     }
 
-    async function init(){
-      if(!getToken()){ location.href="login.html"; return; }
+    (async function init() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
       await loadCategories();
       await loadProducts();
-    }
-    init();
+    })();
   </script>
 </body>
 </html>

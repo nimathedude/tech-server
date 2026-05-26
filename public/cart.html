@@ -1,50 +1,150 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cart</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
-<div id="nav"></div>
-<script src="nav.js"></script>
-<script>renderNav();</script>
-
 <body>
-  <h3>Cart</h3>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Checkout</span>
+      <h1 class="page-title">Your cart</h1>
+      <p class="page-subtitle">Review selected products, adjust quantities and place the order when you are ready.</p>
+    </section>
 
-  <div id="warn" style="color:red"></div>
-  <pre id="c"></pre>
+    <div id="warn" class="message"></div>
 
-  <button onclick="checkout()">Checkout</button>
-  <p><a href="products.html">Back to Products</a></p>
+    <section class="cards-grid">
+      <article class="card">
+        <span class="card-title">Cart items</span>
+        <div id="cartList" class="list">Loading...</div>
+      </article>
+      <article class="card form-stack">
+        <span class="card-title">Order summary</span>
+        <div id="summary" class="kv"></div>
+        <div class="button-row">
+          <button type="button" onclick="checkout()">Checkout</button>
+          <a class="button-ghost" href="products.html">Back to products</a>
+        </div>
+      </article>
+    </section>
+  </main>
 
   <script>
-    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
-    c.textContent = JSON.stringify(cart, null, 2);
+    renderNav();
 
-    if(!getToken()){
-      warn.textContent = "You are not logged in. Go to login.html first.";
+    let cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    let productMap = new Map();
+
+    if (!getToken()) {
+      setMessage("warn", "You are not logged in. Please sign in before checkout.", "warning");
     }
 
-    async function checkout(){
-      if(!getToken()){
-        alert("Login first: open login.html");
+    function saveCart() {
+      localStorage.setItem("cart", JSON.stringify(cart));
+    }
+
+    function itemTotal(item, product) {
+      return Number(product?.price || 0) * Number(item.quantity || 0);
+    }
+
+    function renderSummary() {
+      const totalItems = cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+      const totalPrice = cart.reduce((sum, item) => sum + itemTotal(item, productMap.get(item.product_id)), 0);
+
+      summary.innerHTML = `
+        <div class="kv-row"><span>Unique products</span><strong>${cart.length}</strong></div>
+        <div class="kv-row"><span>Total quantity</span><strong>${totalItems}</strong></div>
+        <div class="kv-row"><span>Estimated total</span><strong>${money(totalPrice)}</strong></div>
+      `;
+    }
+
+    function renderCart() {
+      if (!cart.length) {
+        cartList.innerHTML = '<div class="empty-state">Your cart is empty.</div>';
+        renderSummary();
+        return;
+      }
+
+      cartList.innerHTML = cart.map((item) => {
+        const product = productMap.get(item.product_id);
+        const name = product?.name || `Product #${item.product_id}`;
+        const specs = product?.technical_specs ? `<p class="muted">${escapeHtml(product.technical_specs)}</p>` : "";
+        const price = product ? money(product.price) : "Unknown";
+        const subtotal = product ? money(itemTotal(item, product)) : "-";
+
+        return `
+          <article class="list-card">
+            <div class="actions">
+              <span class="status-pill">${escapeHtml(name)}</span>
+              <span class="badge">ID ${item.product_id}</span>
+            </div>
+            ${specs}
+            <div class="meta-grid">
+              <div class="meta-item"><strong>Unit price</strong><span>${price}</span></div>
+              <div class="meta-item"><strong>Quantity</strong><span>${item.quantity}</span></div>
+              <div class="meta-item"><strong>Subtotal</strong><span>${subtotal}</span></div>
+            </div>
+            <div class="button-row">
+              <button type="button" class="button-ghost" onclick="changeQty(${item.product_id}, -1)">-1</button>
+              <button type="button" class="button-ghost" onclick="changeQty(${item.product_id}, 1)">+1</button>
+              <button type="button" class="button-danger" onclick="removeItem(${item.product_id})">Remove</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      renderSummary();
+    }
+
+    async function loadProducts() {
+      const data = await apiGet("products.php");
+      productMap = new Map((data.products || []).map((product) => [Number(product.product_id), product]));
+      renderCart();
+    }
+
+    function changeQty(productId, delta) {
+      cart = cart
+        .map((item) => item.product_id === productId ? { ...item, quantity: Number(item.quantity || 0) + delta } : item)
+        .filter((item) => item.quantity > 0);
+      saveCart();
+      renderCart();
+    }
+
+    function removeItem(productId) {
+      cart = cart.filter((item) => item.product_id !== productId);
+      saveCart();
+      renderCart();
+    }
+
+    async function checkout() {
+      if (!getToken()) {
         location.href = "login.html";
+        return;
+      }
+      if (!cart.length) {
+        alert("Your cart is empty.");
         return;
       }
 
       const data = await apiPost("orders.php", { items: cart });
-
-      if(data.order_id){
+      if (data.order_id) {
         localStorage.removeItem("cart");
-        alert(`Order created! id=${data.order_id} total=${data.total}`);
-        c.textContent = "[]";
-      } else {
-        alert(JSON.stringify(data));
+        cart = [];
+        renderCart();
+        alert(`Order created. ID=${data.order_id} total=${data.total}`);
+        return;
       }
+
+      alert(JSON.stringify(data));
     }
+
+    loadProducts();
   </script>
 </body>
 </html>

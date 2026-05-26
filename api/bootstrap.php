@@ -32,10 +32,28 @@ function respond($data, int $code = 200): void {
   exit;
 }
 
+function auth_header(): string {
+  $candidates = [
+    $_SERVER["HTTP_AUTHORIZATION"] ?? "",
+    $_SERVER["REDIRECT_HTTP_AUTHORIZATION"] ?? ""
+  ];
+
+  if (function_exists("apache_request_headers")) {
+    $headers = apache_request_headers();
+    $candidates[] = $headers["Authorization"] ?? $headers["authorization"] ?? "";
+  }
+
+  foreach ($candidates as $value) {
+    if ($value !== "") return trim($value);
+  }
+
+  return "";
+}
+
 function require_auth(): int {
-  // ساده‌ترین: توکن رو همون user_id می‌گیریم (برای پروژه درسی کافیه)
-  // Authorization: Bearer <user_id>
-  $hdr = $_SERVER["HTTP_AUTHORIZATION"] ?? "";
+  // For this class project, the token is the user_id.
+  // Apache on XAMPP may expose Authorization through different server vars.
+  $hdr = auth_header();
   if (!preg_match("/Bearer\s+(\d+)/", $hdr, $m)) respond(["error"=>"Unauthorized"], 401);
   return (int)$m[1];
 }

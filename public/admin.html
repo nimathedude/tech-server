@@ -1,90 +1,81 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin Dashboard</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Admin</span>
+      <h1 class="page-title">Admin dashboard</h1>
+      <p class="page-subtitle">Monitor users, orders, requests and revenue from a cleaner overview page.</p>
+    </section>
 
-<div class="layout">
+    <div id="msg" class="message"></div>
 
-  <div class="sidebar">
-    <h2>Admin Panel</h2>
-    <a href="admin.html">Dashboard</a>
-    <a href="admin_products.html">Products</a>
-    <a href="products.html">Go to Store</a>
-    <a href="profile.html">Profile</a>
-    <a href="#" onclick="logout()">Logout</a>
-  </div>
+    <section id="cards" class="stats-grid"></section>
 
-  <div class="main">
-    <h2>Dashboard</h2>
-    <div id="msg"></div>
+    <section class="cards-grid">
+      <article class="card">
+        <span class="card-title">Orders by status</span>
+        <div id="obs"></div>
+      </article>
+      <article class="card">
+        <span class="card-title">Requests by status</span>
+        <div id="rbs"></div>
+      </article>
+    </section>
+  </main>
 
-    <div id="cards" style="display:flex;gap:15px;flex-wrap:wrap;"></div>
+  <script>
+    renderNav();
 
-    <div class="card">
-      <h3>Orders by status</h3>
-      <div id="obs"></div>
-    </div>
+    async function load() {
+      const data = await apiPost("admin_stats.php", {});
+      if (data.error) {
+        setMessage("msg", JSON.stringify(data), "error");
+        return;
+      }
 
-    <div class="card">
-      <h3>Requests by status</h3>
-      <div id="rbs"></div>
-    </div>
+      cards.innerHTML = [
+        card("Users", data.users_count),
+        card("Orders", data.orders_count),
+        card("Requests", data.requests_count),
+        card("Revenue", money(data.transactions_sum_success))
+      ].join("");
 
-  </div>
+      obs.innerHTML = table(data.orders_by_status || []);
+      rbs.innerHTML = table(data.requests_by_status || []);
+    }
 
-</div>
+    function card(title, value) {
+      return `
+        <article class="stat-card">
+          <span class="card-title">${escapeHtml(title)}</span>
+          <div class="stat-value">${escapeHtml(value)}</div>
+        </article>
+      `;
+    }
 
-<script>
-async function load(){
-  const data = await apiPost("admin_stats.php", {});
-  if(data.error){
-    msg.textContent = JSON.stringify(data);
-    return;
-  }
+    function table(rows) {
+      if (!rows.length) return '<div class="empty-state">No data</div>';
+      return `
+        <div class="table-wrap">
+          <table>
+            <tr><th>Status</th><th>Count</th></tr>
+            ${rows.map((row) => `<tr><td>${escapeHtml(row.status)}</td><td>${escapeHtml(row.c)}</td></tr>`).join("")}
+          </table>
+        </div>
+      `;
+    }
 
-  cards.innerHTML =
-    card("Users", data.users_count) +
-    card("Orders", data.orders_count) +
-    card("Requests", data.requests_count) +
-    card("Revenue", data.transactions_sum_success);
-
-  obs.innerHTML = table(data.orders_by_status || []);
-  rbs.innerHTML = table(data.requests_by_status || []);
-}
-
-function card(title, value){
-  return `
-    <div class="card" style="min-width:200px;">
-      <div class="card-title">${title}</div>
-      <div class="card-value">${value}</div>
-    </div>
-  `;
-}
-
-function table(rows){
-  if(!rows.length) return "<i>No data</i>";
-  return `
-    <table>
-      <tr><th>Status</th><th>Count</th></tr>
-      ${rows.map(r => `<tr><td>${r.status}</td><td>${r.c}</td></tr>`).join("")}
-    </table>
-  `;
-}
-
-function logout(){
-  localStorage.clear();
-  location.href = "login.html";
-}
-
-load();
-</script>
-
+    load();
+  </script>
 </body>
 </html>

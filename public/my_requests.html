@@ -1,39 +1,58 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Requests</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Requests</span>
+      <h1 class="page-title">Manage your service requests</h1>
+      <p class="page-subtitle">Customers see their submitted requests and specialists see the jobs assigned to them.</p>
+    </section>
 
-  <h3>My Requests</h3>
-  <div id="list">Loading...</div>
+    <section class="card">
+      <div id="list" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
-    async function load(){
-      if(!getToken()){ location.href="login.html"; return; }
+    renderNav();
+
+    async function load() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
 
       const userType = localStorage.getItem("user_type") || "customer";
-
-      // اگر متخصص هستی، درخواست‌های accept شده‌ی خودت رو می‌گیریم
-      const api = (userType === "specialist") ? "my_assigned_requests.php" : "my_requests.php";
-
-      const data = await apiPost(api, {});
+      const endpoint = userType === "specialist" ? "my_assigned_requests.php" : "my_requests.php";
+      const data = await apiPost(endpoint, {});
       const rows = data.requests || [];
 
-      list.innerHTML = rows.map(r => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          <b>#${r.request_id}</b> | ${r.status} | ${r.priority_level}<br>
-          type: ${r.service_type}<br>
-          created: ${r.created_at}<br>
-          specialist_id: ${r.specialist_id ?? "-"}<br>
-          <a href="manage_request.html?request_id=${r.request_id}">Manage</a>
-        </div>
-      `).join("") || "No requests.";
+      list.innerHTML = listOrEmpty(rows.map((request) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Request #${request.request_id}</span>
+            <span class="badge">${escapeHtml(request.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Priority</strong><span>${fmt(request.priority_level)}</span></div>
+            <div class="meta-item"><strong>Type</strong><span>${fmt(request.service_type)}</span></div>
+            <div class="meta-item"><strong>Created</strong><span>${fmt(request.created_at)}</span></div>
+            <div class="meta-item"><strong>Specialist</strong><span>${fmt(request.specialist_id)}</span></div>
+          </div>
+          <div class="actions">
+            <a class="button-ghost" href="manage_request.html?request_id=${request.request_id}">Manage</a>
+          </div>
+        </article>
+      `).join(""), "No requests found.");
     }
 
     load();

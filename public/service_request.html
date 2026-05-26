@@ -1,47 +1,61 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Service Request</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
-<div id="nav"></div>
-<script src="nav.js"></script>
-<script>renderNav();</script>
-
 <body>
-  <h3>Service Request</h3>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Support desk</span>
+      <h1 class="page-title">Create a service request</h1>
+      <p class="page-subtitle">Send the repair type, issue details and service address so a specialist can pick it up quickly.</p>
+    </section>
 
-  <div id="warn" style="color:red"></div>
+    <div id="warn" class="message"></div>
 
-  <input id="type" placeholder="Service type (e.g. repair)">
-  <br><br>
-  <textarea id="desc" placeholder="Problem description"></textarea>
-  <br><br>
-  <input id="addr" placeholder="Service address">
-  <br><br>
-
-  <select id="prio">
-    <option value="low">low</option>
-    <option value="medium" selected>medium</option>
-    <option value="high">high</option>
-    <option value="urgent">urgent</option>
-  </select>
-
-  <br><br>
-  <button onclick="send()">Submit</button>
-
-  <p><a href="products.html">Back</a></p>
+    <section class="card form-stack">
+      <div class="field">
+        <label for="type">Service type</label>
+        <input id="type" placeholder="Repair, installation, inspection...">
+      </div>
+      <div class="field">
+        <label for="desc">Problem description</label>
+        <textarea id="desc" placeholder="Describe the issue"></textarea>
+      </div>
+      <div class="field">
+        <label for="addr">Service address</label>
+        <input id="addr" placeholder="Street, city, building">
+      </div>
+      <div class="field">
+        <label for="prio">Priority level</label>
+        <select id="prio">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="button-row">
+        <button type="button" onclick="send()">Submit request</button>
+        <a class="button-ghost" href="products.html">Back</a>
+      </div>
+    </section>
+  </main>
 
   <script>
-    if(!getToken()){
-      warn.textContent = "Login first";
+    renderNav();
+    if (!getToken()) {
+      setMessage("warn", "Login first to send a new service request.", "warning");
     }
 
-    async function send(){
-      if(!getToken()){
+    async function send() {
+      if (!getToken()) {
         location.href = "login.html";
         return;
       }
@@ -53,12 +67,15 @@
         priority_level: prio.value
       });
 
-      if(data.request_id){
-        alert("Request created. ID = " + data.request_id);
-        type.value = desc.value = addr.value = "";
-      } else {
-        alert(JSON.stringify(data));
+      if (data.request_id) {
+        alert(`Request created. ID=${data.request_id}`);
+        type.value = "";
+        desc.value = "";
+        addr.value = "";
+        return;
       }
+
+      alert(JSON.stringify(data));
     }
   </script>
 </body>

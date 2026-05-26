@@ -1,45 +1,53 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
-<div id="nav"></div>
-<script src="nav.js"></script>
-<script>renderNav();</script>
-
 <body>
-  <h3>Login</h3>
-
-  <input id="em" placeholder="Email">
-  <br><br>
-  <input id="pw" placeholder="Password" type="password">
-  <br><br>
-  <button onclick="login()">Login</button>
-
-  <p>
-    New here? <a href="register.html">Register</a>
-  </p>
-
+  <div id="nav"></div>
+  <main class="auth-shell">
+    <section class="auth-card form-stack">
+      <span class="eyebrow">Welcome back</span>
+      <h1 class="hero-title">Sign in to Smart Care</h1>
+      <p class="muted">Access your products, service requests, wallet balance and account history.</p>
+      <div id="msg" class="message"></div>
+      <div class="field">
+        <label for="em">Email</label>
+        <input id="em" type="email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="pw">Password</label>
+        <input id="pw" type="password" placeholder="Your password">
+      </div>
+      <div class="button-row">
+        <button type="button" onclick="login()">Login</button>
+        <a class="button-ghost" href="register.html">Create account</a>
+      </div>
+    </section>
+  </main>
   <script>
-    async function login(){
+    renderNav();
+
+    async function login() {
+      setMessage("msg", "Signing in...", "warning");
       const data = await apiPost("auth.php?action=login", {
         email: em.value,
         password: pw.value
       });
 
-      if(data.token){
+      if (data.token) {
         setToken(data.token);
         localStorage.setItem("user_type", data.user_type || "customer");
-
-        alert("Logged in!");
         location.href = "products.html";
-      } else {
-        alert(JSON.stringify(data));
+        return;
       }
+
+      setMessage("msg", data.error ? JSON.stringify(data) : "Login failed.", "error");
     }
   </script>
 </body>

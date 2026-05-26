@@ -1,153 +1,194 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Profile</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
-  <div id="nav"></div><script>renderNav();</script>
+  <div id="nav"></div>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Account overview</span>
+      <h1 class="page-title">Your profile dashboard</h1>
+      <p class="page-subtitle">See identity details, wallet balance, recent orders, payments and service request activity in one place.</p>
+    </section>
 
-  <h3>My Profile</h3>
-  <div id="statusBox" style="padding:8px;border:1px solid #ddd;margin:10px 0;">Loading...</div>
+    <div id="statusBox" class="message">Loading...</div>
 
-  <div id="userCard" style="border:1px solid #ccc;padding:10px;margin:10px 0;"></div>
+    <section class="cards-grid">
+      <article id="userCard" class="card"></article>
+      <article id="walletCard" class="card"></article>
+      <article id="summaryCard" class="card"></article>
+    </section>
 
-  <div style="display:flex;gap:12px;flex-wrap:wrap;">
-    <div id="walletCard" style="flex:1;min-width:260px;border:1px solid #ccc;padding:10px;"></div>
-    <div id="summaryCard" style="flex:1;min-width:260px;border:1px solid #ccc;padding:10px;"></div>
-  </div>
+    <section class="card">
+      <span class="card-title">Recent orders</span>
+      <div id="ordersBox" class="list"></div>
+    </section>
 
-  <h4>Recent Orders</h4>
-  <div id="ordersBox"></div>
+    <section class="card">
+      <span class="card-title">Recent transactions</span>
+      <div id="txBox" class="list"></div>
+    </section>
 
-  <h4>Recent Transactions</h4>
-  <div id="txBox"></div>
+    <section class="card">
+      <span class="card-title">Recent service requests</span>
+      <div id="reqBox" class="list"></div>
+    </section>
 
-  <h4>Recent Service Requests</h4>
-  <div id="reqBox"></div>
-
-  <div id="specWrap" style="display:none;">
-    <h4>Specialist Info</h4>
-    <div id="specBox"></div>
-  </div>
+    <section id="specWrap" class="card" style="display:none;">
+      <span class="card-title">Specialist info</span>
+      <div id="specBox" class="list"></div>
+    </section>
+  </main>
 
   <script>
-    const statusEl  = document.getElementById("statusBox");
-    const userEl    = document.getElementById("userCard");
-    const walletEl  = document.getElementById("walletCard");
+    renderNav();
+
+    const statusEl = document.getElementById("statusBox");
+    const userEl = document.getElementById("userCard");
+    const walletEl = document.getElementById("walletCard");
     const summaryEl = document.getElementById("summaryCard");
-    const ordersEl  = document.getElementById("ordersBox");
-    const txEl      = document.getElementById("txBox");
-    const reqEl     = document.getElementById("reqBox");
-    const specWrap  = document.getElementById("specWrap");
-    const specEl    = document.getElementById("specBox");
+    const ordersEl = document.getElementById("ordersBox");
+    const txEl = document.getElementById("txBox");
+    const reqEl = document.getElementById("reqBox");
+    const specWrap = document.getElementById("specWrap");
+    const specEl = document.getElementById("specBox");
 
-    function fmt(x){
-      return (x === null || x === undefined || x === "") ? "-" : x;
-    }
-
-    async function load(){
-      if(!getToken()){
-        statusEl.textContent = "You are not logged in. Go to login.html";
+    async function load() {
+      if (!getToken()) {
+        setMessage(statusEl, "You are not logged in. Please sign in first.", "warning");
         return;
       }
 
-      statusEl.textContent = "Fetching profile...";
+      setMessage(statusEl, "Fetching profile...", "warning");
       const data = await apiPost("profile.php", {});
-
-      if(!data || data.error){
-        statusEl.style.color = "#b00";
-        statusEl.textContent = "API error: " + JSON.stringify(data);
+      if (!data || data.error) {
+        setMessage(statusEl, `API error: ${JSON.stringify(data)}`, "error");
         return;
       }
 
-      statusEl.style.color = "green";
-      statusEl.textContent = "OK";
+      setMessage(statusEl, "Profile loaded successfully.", "success");
 
-      const u = data.user;
+      const user = data.user;
       userEl.innerHTML = `
-        <b>${u.first_name} ${u.last_name}</b><br>
-        email: ${u.email}<br>
-        role: <b>${u.user_type}</b><br>
-        user_id: ${u.user_id}
+        <span class="card-title">Identity</span>
+        <h3>${escapeHtml(user.first_name)} ${escapeHtml(user.last_name)}</h3>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>Email</strong><span>${escapeHtml(user.email)}</span></div>
+          <div class="meta-item"><strong>Role</strong><span>${escapeHtml(user.user_type)}</span></div>
+          <div class="meta-item"><strong>User ID</strong><span>${fmt(user.user_id)}</span></div>
+        </div>
       `;
 
-      const w = data.wallet;
+      const wallet = data.wallet;
       walletEl.innerHTML = `
-        <b>Wallet</b><br>
-        balance: <b>${fmt(w?.balance)}</b><br>
-        updated: ${fmt(w?.last_updated)}<br><br>
-        <a href="wallet.html">Go to Wallet</a>
+        <span class="card-title">Wallet</span>
+        <div class="stat-value">${money(wallet?.balance)}</div>
+        <p class="muted">Last updated: ${fmt(wallet?.last_updated)}</p>
+        <div class="actions"><a class="button-ghost" href="wallet.html">Open wallet</a></div>
       `;
 
       const ordersArr = data.orders || [];
       const txArr = data.transactions || [];
       const reqArr = data.service_requests || [];
-
-      const shippedCount = ordersArr.filter(o => o.status === "shipped").length;
-      const paidCount = ordersArr.filter(o => o.status === "paid").length;
-      const pendingCount = ordersArr.filter(o => o.status === "pending").length;
-
-      const totalPaid = txArr
-        .filter(t => t.status === "success")
-        .reduce((s,t)=> s + Number(t.amount || 0), 0);
+      const shippedCount = ordersArr.filter((o) => o.status === "shipped").length;
+      const paidCount = ordersArr.filter((o) => o.status === "paid").length;
+      const pendingCount = ordersArr.filter((o) => o.status === "pending").length;
+      const totalPaid = txArr.filter((t) => t.status === "success").reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
       summaryEl.innerHTML = `
-        <b>Summary (recent)</b><br>
-        orders: ${ordersArr.length} (pending: ${pendingCount}, paid: ${paidCount}, shipped: ${shippedCount})<br>
-        transactions: ${txArr.length} (sum amount: ${totalPaid})<br>
-        service requests: ${reqArr.length}<br><br>
-        <a href="my_orders.html">My Orders</a> | <a href="transactions.html">Transactions</a>
+        <span class="card-title">Activity</span>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>Orders</strong><span>${ordersArr.length}</span></div>
+          <div class="meta-item"><strong>Pending / Paid / Shipped</strong><span>${pendingCount} / ${paidCount} / ${shippedCount}</span></div>
+          <div class="meta-item"><strong>Transactions</strong><span>${txArr.length}</span></div>
+          <div class="meta-item"><strong>Successful amount</strong><span>${money(totalPaid)}</span></div>
+          <div class="meta-item"><strong>Service requests</strong><span>${reqArr.length}</span></div>
+        </div>
+        <div class="actions" style="margin-top:16px;">
+          <a class="button-ghost" href="my_orders.html">My orders</a>
+          <a class="button-ghost" href="transactions.html">Transactions</a>
+        </div>
       `;
 
-      ordersEl.innerHTML = ordersArr.map(o => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          <b>Order #${o.order_id}</b> | status: <b>${o.status}</b> | total: ${o.total_amount}<br>
-          date: ${o.order_date}<br>
-          shipment: ${o.tracking_code ? `
-            <span>
-              tracking: <b>${o.tracking_code}</b> | ship_status: ${fmt(o.shipment_status)} | shipped: ${fmt(o.shipped_date)}
-            </span>
-          ` : `<i>no shipment</i>`}
-        </div>
-      `).join("") || "<i>No orders yet.</i>";
+      ordersEl.innerHTML = listOrEmpty(ordersArr.map((order) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Order #${order.order_id}</span>
+            <span class="badge">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Total</strong><span>${money(order.total_amount)}</span></div>
+            <div class="meta-item"><strong>Date</strong><span>${fmt(order.order_date)}</span></div>
+            <div class="meta-item"><strong>Tracking</strong><span>${fmt(order.tracking_code)}</span></div>
+            <div class="meta-item"><strong>Shipment status</strong><span>${fmt(order.shipment_status)}</span></div>
+          </div>
+        </article>
+      `).join(""), "No orders yet.");
 
-      txEl.innerHTML = txArr.map(t => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          <b>Tx #${t.transaction_id}</b> | ${t.status}<br>
-          type: ${t.payment_type} | amount: ${t.amount}<br>
-          order_id: ${fmt(t.order_id)} | request_id: ${fmt(t.request_id)}<br>
-          date: ${t.payment_date}
-        </div>
-      `).join("") || "<i>No transactions yet.</i>";
+      txEl.innerHTML = listOrEmpty(txArr.map((tx) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Transaction #${tx.transaction_id}</span>
+            <span class="badge">${escapeHtml(tx.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Type</strong><span>${fmt(tx.payment_type)}</span></div>
+            <div class="meta-item"><strong>Amount</strong><span>${money(tx.amount)}</span></div>
+            <div class="meta-item"><strong>Order</strong><span>${fmt(tx.order_id)}</span></div>
+            <div class="meta-item"><strong>Request</strong><span>${fmt(tx.request_id)}</span></div>
+            <div class="meta-item"><strong>Date</strong><span>${fmt(tx.payment_date)}</span></div>
+          </div>
+        </article>
+      `).join(""), "No transactions yet.");
 
-      reqEl.innerHTML = reqArr.map(r => `
-        <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-          <b>Request #${r.request_id}</b> | status: <b>${r.status}</b> | priority: ${r.priority_level}<br>
-          type: ${r.service_type}<br>
-          specialist_id: ${fmt(r.specialist_id)}<br>
-          created: ${r.created_at}
-        </div>
-      `).join("") || "<i>No service requests yet.</i>";
+      reqEl.innerHTML = listOrEmpty(reqArr.map((request) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Request #${request.request_id}</span>
+            <span class="badge">${escapeHtml(request.priority_level)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Status</strong><span>${fmt(request.status)}</span></div>
+            <div class="meta-item"><strong>Type</strong><span>${fmt(request.service_type)}</span></div>
+            <div class="meta-item"><strong>Specialist</strong><span>${fmt(request.specialist_id)}</span></div>
+            <div class="meta-item"><strong>Created</strong><span>${fmt(request.created_at)}</span></div>
+          </div>
+        </article>
+      `).join(""), "No service requests yet.");
 
-      if(data.specialist){
+      if (data.specialist) {
         specWrap.style.display = "block";
-        const sp = data.specialist;
+        const specialist = data.specialist;
         specEl.innerHTML = `
-          specialist_id: <b>${sp.specialist_id}</b><br>
-          skills: ${(sp.skills||[]).join(", ") || "-"}<br><br>
-          <a href="specialist_skills.html">Manage Skills</a> | <a href="availability.html">Manage Availability</a> | <a href="available_requests.html">Accept Requests</a>
-          <hr>
-          <b>Recent Availability</b><br>
-          ${(sp.availability||[]).map(a => `
-            <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-              #${a.availability_id} | ${a.status}<br>
-              ${a.available_from} → ${a.available_to}
+          <article class="list-card">
+            <div class="meta-grid">
+              <div class="meta-item"><strong>Specialist ID</strong><span>${fmt(specialist.specialist_id)}</span></div>
+              <div class="meta-item"><strong>Skills</strong><span>${(specialist.skills || []).map(escapeHtml).join(", ") || "-"}</span></div>
             </div>
-          `).join("") || "<i>No availability yet.</i>"}
+            <div class="actions">
+              <a class="button-ghost" href="specialist_skills.html">Manage skills</a>
+              <a class="button-ghost" href="availability.html">Manage availability</a>
+              <a class="button-ghost" href="available_requests.html">Available requests</a>
+            </div>
+          </article>
+          ${listOrEmpty((specialist.availability || []).map((availability) => `
+            <article class="list-card">
+              <div class="actions">
+                <span class="status-pill">Availability #${availability.availability_id}</span>
+                <span class="badge">${escapeHtml(availability.status)}</span>
+              </div>
+              <div class="meta-grid">
+                <div class="meta-item"><strong>From</strong><span>${fmt(availability.available_from)}</span></div>
+                <div class="meta-item"><strong>To</strong><span>${fmt(availability.available_to)}</span></div>
+              </div>
+            </article>
+          `).join(""), "No availability yet.")}
         `;
       }
     }

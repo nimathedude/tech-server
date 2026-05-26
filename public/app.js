@@ -1,36 +1,79 @@
-const API = "/api";   // مهم: مطلق، نه ../api
+const API = "../api";
 
-function setToken(t){ localStorage.setItem("token", t); }
-function getToken(){ return localStorage.getItem("token"); }
+function setToken(token) {
+  localStorage.setItem("token", token);
+}
 
-async function apiPost(path, body){
-  const headers = {"Content-Type":"application/json"};
+function getToken() {
+  return localStorage.getItem("token");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>\"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
+}
+
+function fmt(value, fallback = "-") {
+  return value === null || value === undefined || value === "" ? fallback : value;
+}
+
+function money(value) {
+  const num = Number(value || 0);
+  if (Number.isNaN(num)) return fmt(value);
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(num);
+}
+
+function setMessage(target, text, type) {
+  const el = typeof target === "string" ? document.getElementById(target) : target;
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "message";
+  if (type) el.classList.add(type === "error" ? "error" : type === "success" ? "success" : "warning");
+}
+
+function listOrEmpty(itemsHtml, emptyText) {
+  return itemsHtml && itemsHtml.trim() ? itemsHtml : `<div class="empty-state">${escapeHtml(emptyText)}</div>`;
+}
+
+async function request(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
   const token = getToken();
-  if(token) headers["Authorization"] = `Bearer ${token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API}/${path}`, { ...options, headers });
+  const text = await res.text();
 
   try {
-    const res = await fetch(`${API}/${path}`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body || {})
-    });
-
-    const text = await res.text();        // اول متن خام
-    let data;
-    try { data = JSON.parse(text); }      // بعد JSON
-    catch { data = { error: "Bad JSON", raw: text }; }
-
-    return data;
-  } catch (e) {
-    return { error: "Network error", detail: String(e) };
+    return JSON.parse(text);
+  } catch {
+    return { error: "Bad JSON", raw: text, status: res.status };
   }
 }
 
-async function apiGet(path){
-  try{
-    const res = await fetch(`${API}/${path}`);
-    return await res.json();
-  }catch(e){
-    return { error:"Network error", detail:String(e) };
+async function apiPost(path, body) {
+  try {
+    return await request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+  } catch (error) {
+    return { error: "Network error", detail: String(error) };
+  }
+}
+
+async function apiGet(path) {
+  try {
+    return await request(path, { method: "GET" });
+  } catch (error) {
+    return { error: "Network error", detail: String(error) };
   }
 }

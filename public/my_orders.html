@@ -1,68 +1,79 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js"></script>
-  <script src="nav.js"></script>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Orders</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js?v=20260420b"></script>
+  <script src="nav.js?v=20260420b"></script>
 </head>
 <body>
   <div id="nav"></div>
-  <script>renderNav();</script>
+  <main class="app-shell section-stack">
+    <section class="page-hero">
+      <span class="eyebrow">Orders</span>
+      <h1 class="page-title">Track your orders</h1>
+      <p class="page-subtitle">Pay pending orders from your wallet and create shipments once the order is paid.</p>
+    </section>
 
-  <h3>My Orders</h3>
-  <div id="list">Loading...</div>
+    <section class="card">
+      <div id="list" class="list">Loading...</div>
+    </section>
+  </main>
 
   <script>
-    async function load(){
-      if(!getToken()){ location.href="login.html"; return; }
-      const data = await apiPost("my_orders.php", {}); // با توکن می‌ره
-      list.innerHTML = data.orders.map(o => `
-  <div style="border:1px solid #ccc;padding:8px;margin:8px 0;">
-    <b>Order #${o.order_id}</b><br>
-    status: ${o.status}<br>
-    total: ${o.total_amount}<br>
+    renderNav();
 
-    ${o.shipment_id ? `
-  <div style="margin-top:8px;padding:8px;background:#f7f7f7;">
-    <b>Shipment</b><br>
-    tracking: ${o.tracking_code}<br>
-    method: ${o.shipping_method}<br>
-    status: ${o.shipment_status}<br>
-    shipped: ${o.shipped_date ?? "-"}<br>
-  </div>
-` : ""}
+    async function load() {
+      if (!getToken()) {
+        location.href = "login.html";
+        return;
+      }
 
+      const data = await apiPost("my_orders.php", {});
+      const orders = data.orders || [];
 
-    ${o.status === "pending" ? `
-      <button onclick="pay(${o.order_id})">Pay (wallet)</button>
-    ` : ""}
-
-    ${o.status === "paid" ? `
-      <button onclick="ship(${o.order_id})">Create Shipment</button>
-    ` : ""}
-  </div>
-`).join("") || "No orders yet.";
-
+      list.innerHTML = listOrEmpty(orders.map((order) => `
+        <article class="list-card">
+          <div class="actions">
+            <span class="status-pill">Order #${order.order_id}</span>
+            <span class="badge">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Total</strong><span>${money(order.total_amount)}</span></div>
+            <div class="meta-item"><strong>Shipment</strong><span>${fmt(order.shipment_status)}</span></div>
+            <div class="meta-item"><strong>Tracking</strong><span>${fmt(order.tracking_code)}</span></div>
+            <div class="meta-item"><strong>Method</strong><span>${fmt(order.shipping_method)}</span></div>
+            <div class="meta-item"><strong>Shipped date</strong><span>${fmt(order.shipped_date)}</span></div>
+          </div>
+          <div class="button-row">
+            ${order.status === "pending" ? `<button type="button" onclick="pay(${order.order_id})">Pay with wallet</button>` : ""}
+            ${order.status === "paid" ? `<button type="button" onclick="ship(${order.order_id})">Create shipment</button>` : ""}
+          </div>
+        </article>
+      `).join(""), "No orders yet.");
     }
 
-    async function pay(order_id){
-  const data = await apiPost("pay_order.php", {order_id, payment_type:"wallet"});
-  if(data.ok){ alert("Paid!"); load(); }
-  else alert(JSON.stringify(data));
-}
+    async function pay(orderId) {
+      const data = await apiPost("pay_order.php", { order_id: orderId, payment_type: "wallet" });
+      if (data.ok) {
+        alert("Paid successfully.");
+        load();
+        return;
+      }
+      alert(JSON.stringify(data));
+    }
 
-async function ship(order_id){
-  const data = await apiPost("create_shipment.php", {order_id, shipping_method:"post"});
-  if(data.ok){
-    alert("Shipment created! Tracking = " + data.tracking_code);
-    load();
-  } else {
-    alert(JSON.stringify(data));
-  }
-}
-
+    async function ship(orderId) {
+      const data = await apiPost("create_shipment.php", { order_id: orderId, shipping_method: "post" });
+      if (data.ok) {
+        alert(`Shipment created. Tracking=${data.tracking_code}`);
+        load();
+        return;
+      }
+      alert(JSON.stringify(data));
+    }
 
     load();
   </script>
